@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/png" href="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQVNL0AJ4_XMOIQimJ8ERhVU8wAn2Jpf0VSQg&s">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ChipZone — Top Up Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Nunito', sans-serif; background: #0a0e1a; }
+    h1, h2, h3, .brand { font-family: 'Rajdhani', sans-serif; }
+
+    .bg-grid {
+      background-image:
+        linear-gradient(rgba(99,102,241,.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(99,102,241,.07) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    .card-glow:hover {
+      box-shadow: 0 0 0 2px #818cf8, 0 8px 40px rgba(99,102,241,.35);
+      transform: translateY(-3px);
+    }
+
+    .card-popular {
+      box-shadow: 0 0 0 2px #f59e0b, 0 8px 32px rgba(245,158,11,.25);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      transition: all .2s;
+    }
+    .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+
+    .chip-badge {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(99,102,241,.5); }
+      70% { box-shadow: 0 0 0 10px rgba(99,102,241,0); }
+      100% { box-shadow: 0 0 0 0 rgba(99,102,241,0); }
+    }
+    .pulse { animation: pulse-ring 2s infinite; }
+
+    .cart-slide {
+      transition: all .35s cubic-bezier(.4,0,.2,1);
+    }
+
+    @keyframes pop {
+      0%   { transform: scale(.8); opacity:0; }
+      70%  { transform: scale(1.05); }
+      100% { transform: scale(1); opacity:1; }
+    }
+    .pop { animation: pop .3s ease forwards; }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: #111827; }
+    ::-webkit-scrollbar-thumb { background: #4f46e5; border-radius: 10px; }
+  </style>
+</head>
+<body class="bg-grid min-h-screen text-white">
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+const games = [
+  { id: "ml",   name: "Mobile Legends", icon: "⚔️",  color: "from-blue-600 to-indigo-800" },
+  { id: "ff",   name: "Free Fire",      icon: "🔥",  color: "from-orange-500 to-red-700" },
+  { id: "pubg", name: "PUBG Mobile",    icon: "🪖",  color: "from-yellow-500 to-amber-700" },
+  { id: "cod",  name: "Call of Duty",   icon: "🎯",  color: "from-green-600 to-emerald-800" },
+  { id: "genshin", name: "Genshin Impact", icon: "💎", color: "from-cyan-500 to-blue-700" },
+  { id: "aov",  name: "Arena of Valor", icon: "🛡️", color: "from-purple-600 to-violet-800" },
+];
+
+const packages = {
+  ml: [
+    { id:1, chip:"86 Diamonds",   price:18000,  popular:false },
+    { id:2, chip:"172 Diamonds",  price:35000,  popular:false },
+    { id:3, chip:"257 Diamonds",  price:51000,  popular:false },
+    { id:4, chip:"344 Diamonds",  price:68000,  popular:true  },
+    { id:5, chip:"429 Diamonds",  price:85000,  popular:false },
+    { id:6, chip:"514 Diamonds",  price:100000, popular:false },
+    { id:7, chip:"706 Diamonds",  price:135000, popular:false },
+    { id:8, chip:"2195 Diamonds", price:399000, popular:false },
+  ],
+  ff: [
+    { id:1, chip:"100 Diamonds",  price:15000,  popular:false },
+    { id:2, chip:"210 Diamonds",  price:30000,  popular:false },
+    { id:3, chip:"310 Diamonds",  price:44000,  popular:true  },
+    { id:4, chip:"520 Diamonds",  price:74000,  popular:false },
+    { id:5, chip:"1060 Diamonds", price:149000, popular:false },
+    { id:6, chip:"2180 Diamonds", price:299000, popular:false },
+  ],
+  pubg: [
+    { id:1, chip:"60 UC",   price:15000,  popular:false },
+    { id:2, chip:"120 UC",  price:29000,  popular:false },
+    { id:3, chip:"325 UC",  price:74000,  popular:true  },
+    { id:4, chip:"660 UC",  price:149000, popular:false },
+    { id:5, chip:"1800 UC", price:399000, popular:false },
+  ],
+  cod: [
+    { id:1, chip:"80 CP",   price:15000,  popular:false },
+    { id:2, chip:"200 CP",  price:35000,  popular:false },
+    { id:3, chip:"420 CP",  price:73000,  popular:true  },
+    { id:4, chip:"1000 CP", price:170000, popular:false },
+    { id:5, chip:"2000 CP", price:330000, popular:false },
+  ],
+  genshin: [
+    { id:1, chip:"60 Genesis Crystals",   price:15000,  popular:false },
+    { id:2, chip:"300 Genesis Crystals",  price:74000,  popular:false },
+    { id:3, chip:"980 Genesis Crystals",  price:240000, popular:true  },
+    { id:4, chip:"1980 Genesis Crystals", price:480000, popular:false },
+    { id:5, chip:"3280 Genesis Crystals", price:790000, popular:false },
+    { id:6, chip:"6480 Genesis Crystals", price:1550000,popular:false },
+  ],
+  aov: [
+    { id:1, chip:"100 Vouchers",  price:14000,  popular:false },
+    { id:2, chip:"220 Vouchers",  price:29000,  popular:false },
+    { id:3, chip:"350 Vouchers",  price:45000,  popular:true  },
+    { id:4, chip:"560 Vouchers",  price:72000,  popular:false },
+    { id:5, chip:"1155 Vouchers", price:149000, popular:false },
+  ],
+};
+
+const paymentMethods = ["Dana", "GoPay", "OVO", "ShopeePay", "BCA Virtual", "Mandiri Virtual", "Transfer BRI"];
+
+const fmt = (n) => "Rp " + n.toLocaleString("id-ID");
+
+// ─── COMPONENTS ──────────────────────────────────────────────────────────────
+
+function GameCard({ game, selected, onClick }) {
+  return (
+    <button
+      onClick={() => onClick(game.id)}
+      className={`relative flex flex-col items-center justify-center gap-2 p-4 rounded-2xl border transition-all duration-200 cursor-pointer
+        ${selected
+          ? `bg-gradient-to-br ${game.color} border-white/30 shadow-lg scale-105`
+          : "bg-white/5 border-white/10 hover:bg-white/10 hover:border-white/20"
+        }`}
+    >
+      {selected && (
+        <span className="absolute top-2 right-2 text-xs bg-white/20 backdrop-blur rounded-full px-2 py-0.5">✓</span>
+      )}
+      <span className="text-3xl">{game.icon}</span>
+      <span className="text-xs font-bold text-center leading-tight">{game.name}</span>
+    </button>
+  );
+}
+
+function PackageCard({ pkg, selected, onClick }) {
+  return (
+    <button
+      onClick={() => onClick(pkg)}
+      className={`card-glow relative flex flex-col items-start gap-1 p-4 rounded-2xl border transition-all duration-200 text-left w-full
+        ${selected
+          ? "bg-indigo-600/30 border-indigo-400"
+          : pkg.popular
+          ? "card-popular bg-amber-500/10 border-amber-500/50"
+          : "bg-white/5 border-white/10 hover:border-white/25"
+        }`}
+    >
+      {pkg.popular && (
+        <span className="absolute -top-2.5 left-3 text-[10px] font-bold bg-amber-500 text-black rounded-full px-2 py-0.5 tracking-wide">
+          🔥 TERLARIS
+        </span>
+      )}
+      <span className="chip-badge text-lg font-extrabold">{pkg.chip}</span>
+      <span className="text-white font-bold text-base">{fmt(pkg.price)}</span>
+      {selected && (
+        <span className="absolute top-2 right-2 bg-indigo-500 rounded-full w-5 h-5 flex items-center justify-center text-xs">✓</span>
+      )}
+    </button>
+  );
+}
+
+function Cart({ items, onRemove, onCheckout }) {
+  const total = items.reduce((s, i) => s + i.price, 0);
+  if (items.length === 0) return (
+    <div className="flex flex-col items-center justify-center py-10 text-white/30 gap-2">
+      <span className="text-4xl">🛒</span>
+      <p className="text-sm">Keranjang masih kosong</p>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-3">
+      {items.map((item, i) => (
+        <div key={i} className="pop flex items-center justify-between bg-white/5 rounded-xl px-3 py-2">
+          <div>
+            <p className="text-xs text-indigo-300 font-semibold">{item.gameName}</p>
+            <p className="text-sm font-bold text-white">{item.chip}</p>
+            <p className="text-xs text-white/50">{fmt(item.price)}</p>
+          </div>
+          <button onClick={() => onRemove(i)} className="text-red-400 hover:text-red-300 text-lg leading-none ml-2">×</button>
+        </div>
+      ))}
+      <div className="border-t border-white/10 pt-3 flex justify-between items-center">
+        <span className="text-sm text-white/60">Total</span>
+        <span className="font-extrabold text-white text-base">{fmt(total)}</span>
+      </div>
+      <button
+        onClick={onCheckout}
+        className="btn-primary w-full py-3 rounded-xl font-bold text-white text-sm tracking-wide pulse"
+      >
+        Bayar Sekarang →
+      </button>
+    </div>
+  );
+}
+
+function Modal({ order, onClose }) {
+  const [paid, setPaid] = useState(false);
+  const total = order.items.reduce((s,i) => s + i.price, 0);
+  return (
+    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="pop bg-[#111827] border border-white/10 rounded-3xl p-6 w-full max-w-sm">
+        {!paid ? (
+          <>
+            <h2 className="text-xl font-bold mb-1">Konfirmasi Pesanan</h2>
+            <p className="text-white/40 text-xs mb-4">Periksa sebelum membayar</p>
+
+            <div className="bg-white/5 rounded-xl p-3 mb-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-white/50">ID Game</span>
+                <span className="font-bold">{order.userId}</span>
+              </div>
+              {order.items.map((item,i) => (
+                <div key={i} className="flex justify-between text-sm">
+                  <span className="text-white/50">{item.gameName} — {item.chip}</span>
+                  <span>{fmt(item.price)}</span>
+                </div>
+              ))}
+              <div className="border-t border-white/10 pt-2 flex justify-between font-bold">
+                <span>Total</span>
+                <span className="text-indigo-300">{fmt(total)}</span>
+              </div>
+            </div>
+
+            <div className="bg-white/5 rounded-xl p-3 mb-5 text-sm">
+              <p className="text-white/40 text-xs mb-1">Metode Pembayaran</p>
+              <p className="font-bold">{order.payment}</p>
+            </div>
+
+            <div className="flex gap-3">
+              <button onClick={onClose} className="flex-1 py-2 rounded-xl border border-white/15 text-sm hover:bg-white/5 transition">Batal</button>
+              <button onClick={() => setPaid(true)} className="flex-1 btn-primary py-2 rounded-xl text-sm font-bold">Konfirmasi</button>
+            </div>
+          </>
+        ) : (
+          <div className="text-center py-4">
+            <div className="text-6xl mb-4">✅</div>
+            <h2 className="text-xl font-bold mb-1">Pembayaran Berhasil!</h2>
+            <p className="text-white/40 text-sm mb-2">Chip akan dikirim dalam 1–3 menit</p>
+            <p className="text-xs text-white/30 mb-6">No. Order: #CZ{Math.floor(Math.random()*900000+100000)}</p>
+            <button onClick={onClose} className="btn-primary w-full py-3 rounded-xl font-bold">Selesai</button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+function App() {
+  const [activeGame, setActiveGame]   = useState("ml");
+  const [selectedPkg, setSelectedPkg] = useState(null);
+  const [userId, setUserId]           = useState("");
+  const [payment, setPayment]         = useState(paymentMethods[0]);
+  const [cart, setCart]               = useState([]);
+  const [showCart, setShowCart]       = useState(false);
+  const [modal, setModal]             = useState(null);
+
+  const currentGame = games.find(g => g.id === activeGame);
+  const pkgList     = packages[activeGame] || [];
+
+  const addToCart = () => {
+    if (!selectedPkg || !userId.trim()) return;
+    setCart(c => [...c, {
+      ...selectedPkg,
+      gameName: currentGame.name,
+      userId,
+    }]);
+    setSelectedPkg(null);
+  };
+
+  const removeFromCart = (i) => setCart(c => c.filter((_,idx) => idx !== i));
+
+  const checkout = () => {
+    if (cart.length === 0 || !userId.trim()) return;
+    setModal({ items: cart, userId, payment });
+    setShowCart(false);
+  };
+
+  const closeModal = () => {
+    setModal(null);
+    setCart([]);
+    setUserId("");
+  };
+
+  return (
+    <div className="min-h-screen">
+      {/* Header */}
+      <header className="sticky top-0 z-40 bg-[#0a0e1a]/80 backdrop-blur border-b border-white/5">
+        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">⚡</span>
+            <span className="brand text-2xl font-bold tracking-wider">ChipZone</span>
+          </div>
+          <button
+            onClick={() => setShowCart(!showCart)}
+            className="relative flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl px-3 py-2 text-sm transition"
+          >
+            🛒 Keranjang
+            {cart.length > 0 && (
+              <span className="absolute -top-2 -right-2 bg-indigo-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold">
+                {cart.length}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* Cart Sidebar */}
+      {showCart && (
+        <div className="fixed inset-0 z-30 flex justify-end" onClick={() => setShowCart(false)}>
+          <div
+            className="cart-slide bg-[#111827] border-l border-white/10 w-full max-w-sm p-5 overflow-y-auto"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg font-bold">🛒 Keranjang</h2>
+              <button onClick={() => setShowCart(false)} className="text-white/40 hover:text-white text-xl">×</button>
+            </div>
+            <Cart items={cart} onRemove={removeFromCart} onCheckout={checkout} />
+          </div>
+        </div>
+      )}
+
+      {/* Main */}
+      <main className="max-w-5xl mx-auto px-4 py-8">
+
+        {/* Hero */}
+        <div className="text-center mb-10">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-wide mb-2">
+            Top Up <span className="bg-gradient-to-r from-indigo-400 to-violet-400 bg-clip-text text-transparent">Game</span> Instan
+          </h1>
+          <p className="text-white/40 text-sm">Murah · Cepat · Aman · Proses otomatis 24 jam</p>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8">
+          {/* LEFT: game + package */}
+          <div className="md:col-span-2 space-y-7">
+
+            {/* Step 1 — Pilih Game */}
+            <section>
+              <h2 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-3">① Pilih Game</h2>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-3">
+                {games.map(g => (
+                  <GameCard key={g.id} game={g} selected={activeGame === g.id} onClick={setActiveGame} />
+                ))}
+              </div>
+            </section>
+
+            {/* Step 2 — Masukkan ID */}
+            <section>
+              <h2 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-3">② Masukkan ID Game</h2>
+              <input
+                type="text"
+                value={userId}
+                onChange={e => setUserId(e.target.value)}
+                placeholder={`ID ${currentGame.name} kamu…`}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm placeholder-white/25 focus:outline-none focus:border-indigo-500 transition"
+              />
+            </section>
+
+            {/* Step 3 — Pilih Paket */}
+            <section>
+              <h2 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-3">③ Pilih Paket</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {pkgList.map(pkg => (
+                  <PackageCard
+                    key={pkg.id}
+                    pkg={pkg}
+                    selected={selectedPkg?.id === pkg.id}
+                    onClick={setSelectedPkg}
+                  />
+                ))}
+              </div>
+            </section>
+
+          </div>
+
+          {/* RIGHT: order summary */}
+          <div className="space-y-5">
+            <section className="bg-white/5 border border-white/10 rounded-2xl p-5">
+              <h2 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-4">Ringkasan Pesanan</h2>
+
+              {selectedPkg ? (
+                <div className="space-y-2 mb-4 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-white/50">Game</span>
+                    <span className="font-bold">{currentGame.name}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/50">Paket</span>
+                    <span className="font-bold chip-badge">{selectedPkg.chip}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/50">Harga</span>
+                    <span className="font-bold">{fmt(selectedPkg.price)}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-white/25 text-xs mb-4">Belum ada paket dipilih</p>
+              )}
+
+              {/* Pembayaran */}
+              <h2 className="text-xs font-bold text-indigo-400 uppercase tracking-widest mb-2">Pembayaran</h2>
+              <select
+                value={payment}
+                onChange={e => setPayment(e.target.value)}
+                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white mb-4 focus:outline-none focus:border-indigo-500 transition"
+              >
+                {paymentMethods.map(m => <option key={m} value={m} className="bg-gray-900">{m}</option>)}
+              </select>
+
+              <button
+                onClick={addToCart}
+                disabled={!selectedPkg || !userId.trim()}
+                className={`w-full py-3 rounded-xl font-bold text-sm transition
+                  ${selectedPkg && userId.trim()
+                    ? "btn-primary text-white"
+                    : "bg-white/5 text-white/25 cursor-not-allowed"}`}
+              >
+                + Tambah ke Keranjang
+              </button>
+            </section>
+
+            {/* Trust badges */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              {[["⚡","Instan"],["🔒","Aman"],["💰","Murah"]].map(([ic,lb]) => (
+                <div key={lb} className="bg-white/5 border border-white/10 rounded-xl py-3">
+                  <div className="text-lg">{ic}</div>
+                  <div className="text-[10px] text-white/40 font-semibold mt-1">{lb}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </main>
+
+      {modal && <Modal order={modal} onClose={closeModal} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
